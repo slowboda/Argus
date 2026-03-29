@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Argus — AI Spend Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#07090f;
+  --sidebar:#090c14;
+  --card:#0e1220;
+  --card2:#121728;
+  --border:#182038;
+  --border2:#1e2840;
+  --teal:#00c8a0;
+  --teal-dim:rgba(0,200,160,0.08);
+  --teal-border:rgba(0,200,160,0.2);
+  --blue:#4a9eff;
+  --blue-dim:rgba(74,158,255,0.08);
+  --amber:#f5a623;
+  --amber-dim:rgba(245,166,35,0.08);
+  --amber-border:rgba(245,166,35,0.2);
+  --red:#ff4d6a;
+  --red-dim:rgba(255,77,106,0.08);
+  --green:#00c8a0;
+  --purple:#a78bfa;
+  --text:#e2e8f8;
+  --muted:#4a5578;
+  --subtle:#2a3355;
+  --text2:#8892b0;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;line-height:1.5;overflow:hidden;}
+
+/* LAYOUT */
+.shell{display:grid;grid-template-columns:230px 1fr;grid-template-rows:56px 1fr;height:100vh;}
+
+/* TOPBAR */
+.topbar{grid-column:1/-1;background:var(--sidebar);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:relative;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);letter-spacing:-0.02em;text-decoration:none;}
+.logo-icon{width:28px;height:28px;position:relative;flex-shrink:0;}
+.logo-icon svg{width:28px;height:28px;}
+.topbar-div{width:1px;height:20px;background:var(--border2);}
+.org-btn{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s;}
+.org-btn:hover{border-color:var(--border);color:var(--text);}
+.topbar-search{flex:1;max-width:320px;position:relative;}
+.topbar-search input{width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:6px 12px 6px 32px;font-size:12px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;}
+.topbar-search input::placeholder{color:var(--muted);}
+.topbar-search input:focus{border-color:var(--teal-border);}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);width:14px;height:14px;}
+.topbar-r{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.notif-btn{position:relative;width:34px;height:34px;border-radius:8px;background:var(--card2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;}
+.notif-btn:hover{border-color:var(--border);background:var(--card);}
+.notif-badge{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red);border:1.5px solid var(--sidebar);}
+.status-pill{display:flex;align-items:center;gap:6px;background:var(--teal-dim);border:1px solid var(--teal-border);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--teal);font-weight:500;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:livepulse 2s infinite;}
+@keyframes livepulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#1a3a5c,#0d4a6e);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);cursor:pointer;border:1.5px solid rgba(74,158,255,.3);}
+
+/* SIDEBAR */
+.sidebar{background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;padding:16px 0;}
+.nav-section-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:12px 20px 5px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;margin:1px 8px;border-radius:8px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .12s;position:relative;text-decoration:none;}
+.nav-item:hover{background:var(--card2);color:var(--text);}
+.nav-item.active{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal-border);}
+.nav-item.active .nav-ic{opacity:1;}
+.nav-ic{width:16px;height:16px;flex-shrink:0;opacity:.5;}
+.nav-item:hover .nav-ic{opacity:.8;}
+.nav-item.active .nav-ic{opacity:1;}
+.nav-badge{margin-left:auto;background:var(--amber);color:#000;font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px;min-width:18px;text-align:center;}
+.nav-badge.red{background:var(--red);}
+.sidebar-bottom{margin-top:auto;padding:14px 14px 0;border-top:1px solid var(--border);}
+.budget-bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;}
+.budget-bar-label span:first-child{color:var(--text2);}
+.budget-bar-label span:last-child{color:var(--teal);font-weight:600;}
+.budget-track{height:4px;background:var(--border2);border-radius:2px;overflow:hidden;margin-bottom:5px;}
+.budget-fill{height:100%;background:linear-gradient(90deg,var(--teal),#00a8e0);border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1);}
+.budget-sub{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+.budget-sub span:first-child{color:var(--teal);font-weight:500;}
+
+/* MAIN */
+.main{background:var(--bg);overflow-y:auto;display:none;}
+.main.active{display:block;}
+.main-inner{padding:24px;}
+
+/* PAGE HEADER */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;}
+.page-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--text);letter-spacing:-.03em;margin-bottom:3px;}
+.page-sub{font-size:12px;color:var(--muted);}
+.header-actions{display:flex;gap:8px;}
+.btn-ghost{background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:7px 14px;font-size:12px;color:var(--text2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.btn-ghost:hover{border-color:var(--border);color:var(--text);}
+.btn-primary{background:var(--teal);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:600;color:#000;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s;}
+.btn-primary:hover{opacity:.85;}
+.btn-sm{padding:5px 10px;font-size:11px;}
+
+/* METRIC CARDS */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+.metric-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:border-color .2s,transform .15s;}
+.metric-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.metric-card.warn{border-color:rgba(255,77,106,.2);background:linear-gradient(135deg,var(--card),rgba(255,77,106,.03));}
+.metric-card.good{border-color:rgba(0,200,160,.15);background:linear-gradient(135deg,var(--card),rgba(0,200,160,.03));}
+.mc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.mc-label{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:.02em;}
+.mc-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;}
+.mc-value{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;letter-spacing:-.04em;color:var(--text);line-height:1;margin-bottom:8px;}
+.mc-delta{font-size:11px;display:flex;align-items:center;gap:4px;}
+.mc-delta.up{color:var(--red);}
+.mc-delta.down{color:var(--teal);}
+.mc-delta.neutral{color:var(--muted);}
+.delta-pill{background:var(--red-dim);color:var(--red);padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;}
+.delta-pill.good{background:var(--teal-dim);color:var(--teal);}
+
+/* CHART ROW */
+.chart-row{display:grid;grid-template-columns:1fr 290px;gap:12px;margin-bottom:12px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;color:var(--text);}
+.card-controls{display:flex;gap:6px;}
+.period-tab{font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;color:var(--muted);border:1px solid transparent;transition:all .12s;}
+.period-tab.active,.period-tab:hover{background:var(--card2);border-color:var(--border2);color:var(--text);}
+.chart-wrap{position:relative;height:160px;}
+.chart-legend{display:flex;gap:14px;margin-bottom:10px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer;transition:color .12s;}
+.leg:hover{color:var(--text);}
+.leg-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+
+/* VENDOR LIST */
+.vendor-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.vendor-item:last-child{border-bottom:none;}
+.vendor-logo{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;font-family:'DM Mono',monospace;}
+.vendor-name{font-size:12px;font-weight:500;color:var(--text);width:74px;flex-shrink:0;}
+.vendor-track{flex:1;height:4px;background:var(--border2);border-radius:2px;overflow:hidden;}
+.vendor-fill{height:100%;border-radius:2px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+.vendor-amt{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:var(--text);width:54px;text-align:right;flex-shrink:0;}
+.vendor-pct{font-size:11px;color:var(--muted);width:28px;text-align:right;flex-shrink:0;}
+.team-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.team-chip{font-size:10px;font-weight:500;padding:2px 8px;border-radius:5px;}
+
+/* BOTTOM ROW */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.section-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;color:var(--text);}
+.count-badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--card2);border:1px solid var(--border2);color:var(--text2);}
+
+/* ALERTS */
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);transition:opacity .15s;}
+.alert-item:hover{opacity:.85;}
+.alert-item:last-child{border-bottom:none;}
+.alert-bar{width:3px;min-height:36px;border-radius:2px;flex-shrink:0;align-self:stretch;}
+.alert-content{flex:1;}
+.alert-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:2px;}
+.alert-desc{font-size:11px;color:var(--muted);}
+.alert-cta{font-size:11px;font-weight:500;padding:4px 10px;border-radius:6px;cursor:pointer;border:none;flex-shrink:0;transition:opacity .15s;font-family:'DM Sans',sans-serif;}
+.alert-cta:hover{opacity:.75;}
+.cta-red{background:var(--red-dim);color:var(--red);}
+.cta-amber{background:var(--amber-dim);color:var(--amber);}
+.cta-teal{background:var(--teal-dim);color:var(--teal);}
+
+/* APPROVALS */
+.approval-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.approval-item:last-child{border-bottom:none;}
+.team-av{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.ap-info{flex:1;}
+.ap-name{font-size:12px;font-weight:500;color:var(--text);}
+.ap-desc{font-size:11px;color:var(--muted);}
+.ap-cost{font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--text);width:54px;text-align:right;flex-shrink:0;}
+.ap-btns{display:flex;gap:5px;flex-shrink:0;}
+.btn-approve{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal-border);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.btn-approve:hover{background:rgba(0,200,160,.15);}
+.btn-deny{background:var(--card2);color:var(--muted);border:1px solid var(--border2);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.btn-deny:hover{background:var(--red-dim);color:var(--red);border-color:rgba(255,77,106,.3);}
+.status-chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:5px;}
+.sc-approved{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal-border);}
+.sc-denied{background:var(--red-dim);color:var(--red);}
+.sc-pending{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber-border);}
+
+/* SETTINGS PAGE */
+.settings-grid{display:grid;grid-template-columns:280px 1fr;gap:20px;}
+.settings-nav{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;height:fit-content;}
+.sn-item{padding:8px 12px;border-radius:7px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .12s;}
+.sn-item:hover,.sn-item.active{background:var(--card2);color:var(--text);}
+.settings-content{display:flex;flex-direction:column;gap:16px;}
+.settings-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.sc-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.sc-sub{font-size:12px;color:var(--muted);margin-bottom:18px;}
+.form-group{margin-bottom:14px;}
+.form-label{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;display:block;}
+.form-input{width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text);font-family:'DM Mono',monospace;outline:none;transition:border-color .15s;}
+.form-input::placeholder{color:var(--muted);font-family:'DM Sans',sans-serif;}
+.form-input:focus{border-color:var(--teal-border);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-select{width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;appearance:none;cursor:pointer;}
+.form-select:focus{border-color:var(--teal-border);}
+.provider-card{background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;}
+.provider-logo{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;font-family:'DM Mono',monospace;}
+.provider-info{flex:1;}
+.provider-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;}
+.provider-status{font-size:11px;color:var(--muted);}
+.provider-status.connected{color:var(--teal);}
+.provider-btn{font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;font-weight:500;}
+
+/* QUERY PLAYGROUND */
+.playground-grid{display:grid;grid-template-columns:1fr 340px;gap:16px;}
+.query-area{display:flex;flex-direction:column;gap:12px;}
+.query-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.query-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.query-textarea{width:100%;background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:12px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;resize:vertical;outline:none;min-height:100px;line-height:1.6;}
+.query-textarea::placeholder{color:var(--muted);}
+.query-textarea:focus{border-color:var(--teal-border);}
+.response-box{background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:12px;font-size:13px;color:var(--text);font-family:'DM Mono',monospace;min-height:80px;white-space:pre-wrap;word-break:break-word;line-height:1.7;}
+.query-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.qm-stat{background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;text-align:center;}
+.qm-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--teal);margin-bottom:2px;}
+.qm-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.history-list{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;max-height:600px;overflow-y:auto;}
+.history-item{padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:opacity .15s;}
+.history-item:hover{opacity:.8;}
+.history-item:last-child{border-bottom:none;}
+.hi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.hi-model{font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;font-family:'DM Mono',monospace;}
+.hi-cost{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:var(--teal);}
+.hi-prompt{font-size:11px;color:var(--text2);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hi-meta{font-size:10px;color:var(--muted);}
+.loading-dots{display:inline-flex;gap:4px;align-items:center;}
+.loading-dots span{width:5px;height:5px;border-radius:50%;background:var(--teal);animation:dotpulse 1.4s infinite;}
+.loading-dots span:nth-child(2){animation-delay:.2s;}
+.loading-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes dotpulse{0%,60%,100%{transform:scale(.6);opacity:.4;}30%{transform:scale(1);opacity:1;}}
+
+/* ANALYTICS */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.usage-table{width:100%;border-collapse:collapse;}
+.usage-table th{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 0;border-bottom:1px solid var(--border);text-align:left;}
+.usage-table td{font-size:12px;padding:10px 0;border-bottom:1px solid var(--border);color:var(--text2);}
+.usage-table tr:last-child td{border-bottom:none;}
+.usage-table td:first-child{color:var(--text);font-weight:500;}
+.usage-table td:last-child{font-family:'DM Mono',monospace;color:var(--teal);text-align:right;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--subtle);}
+
+/* ANIMATIONS */
+.fade-in{animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.slide-in{animation:slideIn .25s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:translateX(0);}}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-size:12px;color:var(--text);min-width:220px;animation:toastIn .3s ease;display:flex;align-items:center;gap:8px;}
+.toast.success{border-color:var(--teal-border);}
+.toast.error{border-color:rgba(255,77,106,.3);}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* EMPTY STATE */
+.empty-state{padding:32px;text-align:center;color:var(--muted);}
+.empty-icon{font-size:32px;margin-bottom:10px;opacity:.4;}
+.empty-title{font-size:13px;color:var(--text2);margin-bottom:4px;}
+.empty-sub{font-size:11px;color:var(--muted);}
+
+/* NO API KEY WARNING */
+.no-key-banner{background:var(--amber-dim);border:1px solid var(--amber-border);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--amber);}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <a class="logo" href="#">
+      <div class="logo-icon">
+        <svg viewBox="0 0 28 28" fill="none">
+          <polygon points="14,3 25,22 3,22" fill="none" stroke="#00c8a0" stroke-width="1.5"/>
+          <circle cx="14" cy="14" r="3" fill="#00c8a0" opacity=".9"/>
+          <circle cx="14" cy="7" r="1.5" fill="#00c8a0" opacity=".6"/>
+          <circle cx="8" cy="19" r="1.5" fill="#00c8a0" opacity=".4"/>
+          <circle cx="20" cy="19" r="1.5" fill="#00c8a0" opacity=".4"/>
+        </svg>
+      </div>
+      Argus
+    </a>
+    <div class="topbar-div"></div>
+    <div class="org-btn">Acme Corp &nbsp;▾</div>
+    <div class="topbar-search">
+      <svg class="search-icon" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.2"/><path d="M10 10l2.5 2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      <input type="text" placeholder="Search vendors, teams, workloads...">
+    </div>
+    <div class="topbar-r">
+      <div class="status-pill"><div class="live-dot"></div>Live tracking</div>
+      <div class="notif-btn" onclick="showPage('dashboard')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2a4.5 4.5 0 00-4.5 4.5v2L2 10h12l-1.5-1.5v-2A4.5 4.5 0 008 2zM6 11.5a2 2 0 004 0" stroke="#8892b0" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <div class="notif-badge" id="notifBadge"></div>
+      </div>
+      <div class="avatar">JK</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-section-label">Overview</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.2" fill="currentColor" opacity=".4"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.2" fill="currentColor" opacity=".4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2" fill="currentColor" opacity=".4"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('analytics',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><polyline points="2,12 5,7 9,9.5 14,3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3h3v3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Analytics
+    </div>
+    <div class="nav-item" onclick="showPage('approvals',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M6 4V3a2 2 0 014 0v1" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 9l2 2 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Approvals
+      <span class="nav-badge" id="approvalBadge">2</span>
+    </div>
+    <div class="nav-section-label">Controls</div>
+    <div class="nav-item" onclick="showPage('budgets',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M5 5h4.5a2.5 2.5 0 010 5H5V5zM5 10h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Budget limits
+    </div>
+    <div class="nav-item" onclick="showPage('playground',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><polyline points="4,10 7,7 10,9 13,5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/></svg>
+      AI Playground
+      <span class="nav-badge red">Live</span>
+    </div>
+    <div class="nav-section-label">Finance</div>
+    <div class="nav-item" onclick="showPage('chargebacks',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 4.5V3.5a2 2 0 014 0v1M1.5 8h13" stroke="currentColor" stroke-width="1.2"/></svg>
+      Chargebacks
+    </div>
+    <div class="nav-item" onclick="showPage('forecast',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><path d="M2 13L6 9l3 2 5-7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5h3v3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Forecasting
+    </div>
+    <div class="nav-section-label">System</div>
+    <div class="nav-item" onclick="showPage('settings',this)">
+      <svg class="nav-ic" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Settings
+    </div>
+    <div class="sidebar-bottom">
+      <div class="budget-bar-label">
+        <span>Monthly budget</span>
+        <span id="budgetPct">68%</span>
+      </div>
+      <div class="budget-track"><div class="budget-fill" id="budgetBar" style="width:68%"></div></div>
+      <div class="budget-sub"><span id="budgetSpent">$68,400</span><span>/ $100,000</span></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PAGE -->
+  <div class="main active" id="page-dashboard">
+    <div class="main-inner">
+      <div class="page-header">
+        <div>
+          <div class="page-title">AI Spend Dashboard</div>
+          <div class="page-sub">March 2026 &nbsp;·&nbsp; All vendors &nbsp;·&nbsp; All teams</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-ghost" onclick="exportData()">↓ Export</button>
+          <button class="btn-primary" onclick="showPage('playground',document.querySelector('[onclick*=playground]'))">+ New Query</button>
+        </div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card warn">
+          <div class="mc-top"><div class="mc-label">Total spend</div><div class="mc-icon" style="background:var(--red-dim)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="#ff4d6a" stroke-width="1.2"/><path d="M7 4v3.5l2 1.2" stroke="#ff4d6a" stroke-width="1.2" stroke-linecap="round"/></svg></div></div>
+          <div class="mc-value" id="totalSpend">$68,400</div>
+          <div class="mc-delta up"><span class="delta-pill">↑ 24%</span>&nbsp;vs last month</div>
+        </div>
+        <div class="metric-card warn">
+          <div class="mc-top"><div class="mc-label">Month-end forecast</div><div class="mc-icon" style="background:var(--red-dim)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 10L5 6l3 2 4-5" stroke="#ff4d6a" stroke-width="1.2" stroke-linecap="round"/></svg></div></div>
+          <div class="mc-value" style="color:var(--red)">$91,200</div>
+          <div class="mc-delta up"><span class="delta-pill">$8.8K over</span>&nbsp;budget</div>
+        </div>
+        <div class="metric-card">
+          <div class="mc-top"><div class="mc-label">Active workloads</div><div class="mc-icon" style="background:var(--blue-dim)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="#4a9eff" stroke-width="1.2"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="#4a9eff" stroke-width="1.2" opacity=".5"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="#4a9eff" stroke-width="1.2" opacity=".5"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="#4a9eff" stroke-width="1.2" opacity=".5"/></svg></div></div>
+          <div class="mc-value" id="workloadCount">47</div>
+          <div class="mc-delta neutral">across 6 teams</div>
+        </div>
+        <div class="metric-card good">
+          <div class="mc-top"><div class="mc-label">Potential savings</div><div class="mc-icon" style="background:var(--teal-dim)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M4.5 9l2.5 3 2.5-3" stroke="#00c8a0" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+          <div class="mc-value" style="color:var(--teal)">$14,300</div>
+          <div class="mc-delta down"><span class="delta-pill good">3 recs</span>&nbsp;available</div>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Daily spend by vendor</div>
+            <div class="card-controls">
+              <div class="chart-legend">
+                <div class="leg"><div class="leg-dot" style="background:#4a9eff"></div>OpenAI</div>
+                <div class="leg"><div class="leg-dot" style="background:#00c8a0"></div>Anthropic</div>
+                <div class="leg"><div class="leg-dot" style="background:#f5a623"></div>AWS</div>
+                <div class="leg"><div class="leg-dot" style="background:#4a5578"></div>Google</div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="spendChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Vendor breakdown</div><div style="font-size:11px;color:var(--muted)">this month</div></div>
+          <div id="vendorList">
+            <div class="vendor-item"><div class="vendor-logo" style="background:#0f1f3d;color:#4a9eff">OAI</div><div class="vendor-name">OpenAI</div><div class="vendor-track"><div class="vendor-fill" style="width:72%;background:#4a9eff"></div></div><div class="vendor-amt">$38,200</div><div class="vendor-pct">56%</div></div>
+            <div class="vendor-item"><div class="vendor-logo" style="background:#002a20;color:#00c8a0">ANT</div><div class="vendor-name">Anthropic</div><div class="vendor-track"><div class="vendor-fill" style="width:44%;background:#00c8a0"></div></div><div class="vendor-amt">$18,600</div><div class="vendor-pct">27%</div></div>
+            <div class="vendor-item"><div class="vendor-logo" style="background:#2a1800;color:#f5a623">AWS</div><div class="vendor-name">AWS</div><div class="vendor-track"><div class="vendor-fill" style="width:18%;background:#f5a623"></div></div><div class="vendor-amt">$7,400</div><div class="vendor-pct">11%</div></div>
+            <div class="vendor-item"><div class="vendor-logo" style="background:#1a2035;color:#4a5578">GCP</div><div class="vendor-name">Google</div><div class="vendor-track"><div class="vendor-fill" style="width:9%;background:#4a5578"></div></div><div class="vendor-amt">$4,200</div><div class="vendor-pct">6%</div></div>
+          </div>
+          <div class="team-chips">
+            <span class="team-chip" style="background:#0f1f3d;color:#93c5fd">Product $22K</span>
+            <span class="team-chip" style="background:#2a1800;color:#fcd34d">Marketing $19K</span>
+            <span class="team-chip" style="background:#002a20;color:#6ee7b7">Sales $14K</span>
+            <span class="team-chip" style="background:#1a1a30;color:#c4b5fd">Infra $13K</span>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-row">
+        <div class="card">
+          <div class="section-head"><div class="section-title">Anomaly alerts</div><span class="count-badge" id="alertCount">3 active</span></div>
+          <div id="alertsList">
+            <div class="alert-item" id="al1">
+              <div class="alert-bar" style="background:var(--red)"></div>
+              <div class="alert-content"><div class="alert-title">GPT-4o spiked 340% — Product team</div><div class="alert-desc">09:42 today &nbsp;·&nbsp; $4,200 above daily average &nbsp;·&nbsp; 847K tokens</div></div>
+              <button class="alert-cta cta-red" onclick="dismissAlert('al1')">Review</button>
+            </div>
+            <div class="alert-item" id="al2">
+              <div class="alert-bar" style="background:var(--amber)"></div>
+              <div class="alert-content"><div class="alert-title">Marketing on pace to exceed budget $6,100</div><div class="alert-desc">Forecast: $25,100 &nbsp;·&nbsp; Limit: $19,000</div></div>
+              <button class="alert-cta cta-amber" onclick="dismissAlert('al2')">Set limit</button>
+            </div>
+            <div class="alert-item" id="al3">
+              <div class="alert-bar" style="background:var(--teal)"></div>
+              <div class="alert-content"><div class="alert-title">Switch Sales team → claude-haiku &nbsp;→&nbsp; save $3,800/mo</div><div class="alert-desc">82% of calls are low-complexity &nbsp;·&nbsp; No quality impact detected</div></div>
+              <button class="alert-cta cta-teal" onclick="dismissAlert('al3')">Apply</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-head"><div class="section-title">Pending approvals</div><span class="count-badge">2 waiting</span></div>
+          <div id="approvalsList">
+            <div class="approval-item" id="apr1">
+              <div class="team-av" style="background:#0f1f3d;color:#93c5fd">DS</div>
+              <div class="ap-info"><div class="ap-name">Data science team</div><div class="ap-desc">GPT-4o fine-tune training run &nbsp;·&nbsp; Est. 3 days</div></div>
+              <div class="ap-cost">$12K</div>
+              <div class="ap-btns"><button class="btn-approve" onclick="handleApproval('apr1','approved')">Approve</button><button class="btn-deny" onclick="handleApproval('apr1','denied')">Deny</button></div>
+            </div>
+            <div class="approval-item" id="apr2">
+              <div class="team-av" style="background:#0f1a30;color:#60a5fa">PL</div>
+              <div class="ap-info"><div class="ap-name">Platform team</div><div class="ap-desc">Claude Sonnet &nbsp;·&nbsp; Real-time search feature</div></div>
+              <div class="ap-cost">$8.5K</div>
+              <div class="ap-btns"><button class="btn-approve" onclick="handleApproval('apr2','approved')">Approve</button><button class="btn-deny" onclick="handleApproval('apr2','denied')">Deny</button></div>
+            </div>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">
+            Finance approval required for workloads projected above <span style="color:var(--amber);font-weight:500">$5,000 / month</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS PAGE -->
+  <div class="main" id="page-analytics">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">Analytics</div><div class="page-sub">Detailed AI spend breakdown &nbsp;·&nbsp; Real tracked queries included</div></div></div>
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Token usage over time</div></div>
+          <div class="chart-wrap"><canvas id="tokenChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Cost by model</div></div>
+          <div class="chart-wrap" style="height:160px"><canvas id="modelChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Query log</div><div class="count-badge" id="queryCount">0 tracked</div></div>
+        <div id="queryLogTable">
+          <div class="empty-state"><div class="empty-icon">◎</div><div class="empty-title">No queries tracked yet</div><div class="empty-sub">Use the AI Playground to make real API calls — they'll appear here automatically</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPROVALS PAGE -->
+  <div class="main" id="page-approvals">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">Approvals</div><div class="page-sub">Finance approval workflows for high-cost workloads</div></div><button class="btn-primary btn-sm" onclick="showToast('Approval policy updated','success')">Edit policy</button></div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-head"><div class="card-title">Active requests</div><span class="count-badge">2 pending</span></div>
+        <div class="approval-item">
+          <div class="team-av" style="background:#0f1f3d;color:#93c5fd">DS</div>
+          <div class="ap-info"><div class="ap-name">Data science — GPT-4o fine-tune</div><div class="ap-desc">Submitted by Alex Chen &nbsp;·&nbsp; Today 08:14 &nbsp;·&nbsp; Est. duration 3 days</div></div>
+          <div class="ap-cost">$12,000</div>
+          <span class="status-chip sc-pending">Pending</span>
+        </div>
+        <div class="approval-item">
+          <div class="team-av" style="background:#0f1a30;color:#60a5fa">PL</div>
+          <div class="ap-info"><div class="ap-name">Platform — Claude Sonnet real-time search</div><div class="ap-desc">Submitted by Maya Patel &nbsp;·&nbsp; Yesterday 16:30 &nbsp;·&nbsp; Recurring monthly</div></div>
+          <div class="ap-cost">$8,500</div>
+          <span class="status-chip sc-pending">Pending</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Recently resolved</div></div>
+        <div class="approval-item"><div class="team-av" style="background:#002a20;color:#6ee7b7">MK</div><div class="ap-info"><div class="ap-name">Marketing — Batch content generation</div><div class="ap-desc">Approved by CFO &nbsp;·&nbsp; Mar 26 &nbsp;·&nbsp; Monthly recurring</div></div><div class="ap-cost">$6,200</div><span class="status-chip sc-approved">Approved</span></div>
+        <div class="approval-item"><div class="team-av" style="background:#2a0a0a;color:#fca5a5">EN</div><div class="ap-info"><div class="ap-name">Engineering — Experimental model testing</div><div class="ap-desc">Denied by VP Finance &nbsp;·&nbsp; Mar 24 &nbsp;·&nbsp; Budget exceeded</div></div><div class="ap-cost">$15,000</div><span class="status-chip sc-denied">Denied</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUDGETS PAGE -->
+  <div class="main" id="page-budgets">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">Budget Limits</div><div class="page-sub">Set and manage spend controls by team and vendor</div></div><button class="btn-primary btn-sm">+ Add limit</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Team budgets</div></div>
+          <table class="usage-table" style="width:100%">
+            <tr><th>Team</th><th>Spent</th><th>Limit</th><th style="text-align:right">Status</th></tr>
+            <tr><td>Product</td><td>$22,000</td><td>$25,000</td><td style="text-align:right"><span class="status-chip sc-approved">On track</span></td></tr>
+            <tr><td>Marketing</td><td>$19,100</td><td>$19,000</td><td style="text-align:right"><span class="status-chip sc-denied">Exceeded</span></td></tr>
+            <tr><td>Sales</td><td>$14,000</td><td>$20,000</td><td style="text-align:right"><span class="status-chip sc-approved">On track</span></td></tr>
+            <tr><td>Data science</td><td>$8,100</td><td>$15,000</td><td style="text-align:right"><span class="status-chip sc-approved">On track</span></td></tr>
+            <tr><td>Infra</td><td>$13,000</td><td>$12,000</td><td style="text-align:right"><span class="status-chip sc-denied">Exceeded</span></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Approval threshold</div></div>
+          <div class="form-group">
+            <label class="form-label">Auto-approve below ($)</label>
+            <input class="form-input" style="font-family:'DM Sans',sans-serif" type="number" value="5000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Require finance approval above ($)</label>
+            <input class="form-input" style="font-family:'DM Sans',sans-serif" type="number" value="5000">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hard block above ($)</label>
+            <input class="form-input" style="font-family:'DM Sans',sans-serif" type="number" value="20000">
+          </div>
+          <button class="btn-primary" onclick="showToast('Budget policy saved','success')" style="width:100%">Save policy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAYGROUND PAGE -->
+  <div class="main" id="page-playground">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">AI Playground</div><div class="page-sub">Send real API calls — every request is tracked and logged automatically</div></div></div>
+      <div id="noKeyBanner" class="no-key-banner" style="display:none">
+        ⚠ &nbsp;No API keys configured. <span style="cursor:pointer;text-decoration:underline;margin-left:6px" onclick="showPage('settings',document.querySelector('[onclick*=settings]'))">Go to Settings →</span>
+      </div>
+      <div class="playground-grid">
+        <div class="query-area">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Query</div></div>
+            <div class="query-controls">
+              <div class="form-group" style="margin:0">
+                <label class="form-label">Provider</label>
+                <select class="form-select" id="queryProvider" onchange="updateModelList()">
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0">
+                <label class="form-label">Model</label>
+                <select class="form-select" id="queryModel">
+                  <option value="gpt-4o">gpt-4o</option>
+                  <option value="gpt-4o-mini">gpt-4o-mini</option>
+                  <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0">
+                <label class="form-label">Team tag</label>
+                <select class="form-select" id="queryTeam">
+                  <option>Product</option><option>Marketing</option><option>Sales</option><option>Engineering</option><option>Data science</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              <label class="form-label">System prompt (optional)</label>
+              <textarea class="query-textarea" id="sysPrompt" style="min-height:50px" placeholder="You are a helpful assistant..."></textarea>
+            </div>
+            <div style="margin-top:10px">
+              <label class="form-label">User message</label>
+              <textarea class="query-textarea" id="userPrompt" placeholder="Enter your message..."></textarea>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+              <button class="btn-primary" id="sendBtn" onclick="sendQuery()" style="flex:1">Send query →</button>
+              <button class="btn-ghost" onclick="clearPlayground()">Clear</button>
+            </div>
+          </div>
+          <div class="card" id="responseCard" style="display:none">
+            <div class="card-head"><div class="card-title">Response</div><div id="responseModel" style="font-size:11px;color:var(--muted)"></div></div>
+            <div class="response-box" id="responseText"></div>
+            <div class="query-meta" style="margin-top:12px">
+              <div class="qm-stat"><div class="qm-val" id="statTokens">—</div><div class="qm-lbl">Total tokens</div></div>
+              <div class="qm-stat"><div class="qm-val" id="statCost">—</div><div class="qm-lbl">Cost (USD)</div></div>
+              <div class="qm-stat"><div class="qm-val" id="statLatency">—</div><div class="qm-lbl">Latency (ms)</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="history-list">
+          <div class="section-head"><div class="section-title">Query history</div><span class="count-badge" id="historyCount">0 queries</span></div>
+          <div id="historyItems">
+            <div class="empty-state"><div class="empty-icon">◎</div><div class="empty-title">No queries yet</div><div class="empty-sub">Send your first query to start tracking</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARGEBACKS PAGE -->
+  <div class="main" id="page-chargebacks">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">Chargebacks</div><div class="page-sub">Internal cost allocation &nbsp;·&nbsp; March 2026</div></div><button class="btn-primary btn-sm" onclick="showToast('Report exported to finance@acme.com','success')">↓ Export report</button></div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Department cost allocation</div><div style="font-size:11px;color:var(--muted)">Auto-generated from workload tags</div></div>
+        <table class="usage-table" style="width:100%">
+          <tr><th>Department</th><th>Tokens used</th><th>Primary vendor</th><th>% of total</th><th style="text-align:right">Chargeback amount</th></tr>
+          <tr><td>Product</td><td>1.2B</td><td>OpenAI</td><td>32%</td><td>$22,000</td></tr>
+          <tr><td>Marketing</td><td>980M</td><td>Anthropic</td><td>28%</td><td>$19,100</td></tr>
+          <tr><td>Sales</td><td>720M</td><td>OpenAI</td><td>20%</td><td>$14,000</td></tr>
+          <tr><td>Infra</td><td>660M</td><td>AWS Bedrock</td><td>19%</td><td>$13,300</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORECAST PAGE -->
+  <div class="main" id="page-forecast">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">Forecasting</div><div class="page-sub">AI spend projections &nbsp;·&nbsp; Powered by usage velocity</div></div></div>
+      <div class="metrics-grid">
+        <div class="metric-card warn"><div class="mc-top"><div class="mc-label">Month-end forecast</div></div><div class="mc-value" style="color:var(--red)">$91,200</div><div class="mc-delta up"><span class="delta-pill">$8,800 over</span></div></div>
+        <div class="metric-card"><div class="mc-top"><div class="mc-label">Q2 projection</div></div><div class="mc-value">$264K</div><div class="mc-delta up"><span class="delta-pill">↑ 31%</span>&nbsp;vs Q1</div></div>
+        <div class="metric-card good"><div class="mc-top"><div class="mc-label">Savings if optimized</div></div><div class="mc-value" style="color:var(--teal)">$28,600</div><div class="mc-delta down"><span class="delta-pill good">3 actions</span></div></div>
+        <div class="metric-card"><div class="mc-top"><div class="mc-label">Accrual for close</div></div><div class="mc-value">$22,800</div><div class="mc-delta neutral">remaining days</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">90-day spend forecast</div></div>
+        <div class="chart-wrap" style="height:180px"><canvas id="forecastChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div class="main" id="page-settings">
+    <div class="main-inner">
+      <div class="page-header"><div><div class="page-title">Settings</div><div class="page-sub">API keys, integrations, and preferences</div></div></div>
+      <div class="settings-grid">
+        <div class="settings-nav">
+          <div class="sn-item active" onclick="settingsTab(this,'st-keys')">API Keys</div>
+          <div class="sn-item" onclick="settingsTab(this,'st-org')">Organization</div>
+          <div class="sn-item" onclick="settingsTab(this,'st-notif')">Notifications</div>
+        </div>
+        <div class="settings-content">
+          <div id="st-keys">
+            <div class="settings-card">
+              <div class="sc-title">API Key Configuration</div>
+              <div class="sc-sub">Add your provider API keys to enable real-time cost tracking in the AI Playground. Keys are stored locally in your browser and never sent to any third-party server.</div>
+              <div id="providerCards">
+                <div class="provider-card">
+                  <div class="provider-logo" style="background:#0f1f3d;color:#4a9eff">OAI</div>
+                  <div class="provider-info">
+                    <div class="provider-name">OpenAI</div>
+                    <div class="provider-status" id="openai-status">Not connected</div>
+                  </div>
+                  <button class="provider-btn btn-ghost btn-sm" onclick="toggleKeyInput('openai')">Configure</button>
+                </div>
+                <div id="openai-input" style="display:none;margin:-6px 0 10px;padding:12px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;">
+                  <label class="form-label">OpenAI API Key</label>
+                  <div style="display:flex;gap:8px">
+                    <input class="form-input" id="openai-key" type="password" placeholder="sk-..." style="flex:1">
+                    <button class="btn-primary btn-sm" onclick="saveKey('openai')">Save</button>
+                  </div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:6px">Your key is stored only in localStorage on your device.</div>
+                </div>
+                <div class="provider-card">
+                  <div class="provider-logo" style="background:#002a20;color:#00c8a0">ANT</div>
+                  <div class="provider-info">
+                    <div class="provider-name">Anthropic</div>
+                    <div class="provider-status" id="anthropic-status">Not connected</div>
+                  </div>
+                  <button class="provider-btn btn-ghost btn-sm" onclick="toggleKeyInput('anthropic')">Configure</button>
+                </div>
+                <div id="anthropic-input" style="display:none;margin:-6px 0 10px;padding:12px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;">
+                  <label class="form-label">Anthropic API Key</label>
+                  <div style="display:flex;gap:8px">
+                    <input class="form-input" id="anthropic-key" type="password" placeholder="sk-ant-...">
+                    <button class="btn-primary btn-sm" onclick="saveKey('anthropic')">Save</button>
+                  </div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:6px">Your key is stored only in localStorage on your device.</div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-card">
+              <div class="sc-title">Clear tracked data</div>
+              <div class="sc-sub">Remove all locally stored query history and API keys.</div>
+              <button class="btn-ghost" onclick="clearAllData()" style="color:var(--red);border-color:rgba(255,77,106,.3)">Clear all data</button>
+            </div>
+          </div>
+          <div id="st-org" style="display:none">
+            <div class="settings-card">
+              <div class="sc-title">Organization</div>
+              <div class="sc-sub">Configure your workspace settings.</div>
+              <div class="form-group"><label class="form-label">Company name</label><input class="form-input" style="font-family:'DM Sans',sans-serif" value="Acme Corp"></div>
+              <div class="form-group"><label class="form-label">Finance contact email</label><input class="form-input" style="font-family:'DM Sans',sans-serif" type="email" placeholder="cfo@acme.com"></div>
+              <button class="btn-primary" onclick="showToast('Organization settings saved','success')">Save changes</button>
+            </div>
+          </div>
+          <div id="st-notif" style="display:none">
+            <div class="settings-card">
+              <div class="sc-title">Notification preferences</div>
+              <div class="sc-sub">Control when Argus sends alerts to your finance team.</div>
+              <div class="form-group"><label class="form-label">Alert email</label><input class="form-input" style="font-family:'DM Sans',sans-serif" type="email" placeholder="finance@acme.com"></div>
+              <div class="form-group"><label class="form-label">Anomaly threshold (%)</label><input class="form-input" style="font-family:'DM Sans',sans-serif" type="number" value="200"></div>
+              <button class="btn-primary" onclick="showToast('Notification settings saved','success')">Save changes</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── STATE ──
+const MODEL_PRICING = {
+  'gpt-4o':        {input:2.50,  output:10.00},
+  'gpt-4o-mini':   {input:0.15,  output:0.60},
+  'gpt-3.5-turbo': {input:0.50,  output:1.50},
+  'claude-opus-4-20250514':    {input:15.00, output:75.00},
+  'claude-sonnet-4-20250514':  {input:3.00,  output:15.00},
+  'claude-haiku-4-5-20251001': {input:0.80,  output:4.00},
+};
+const OPENAI_MODELS   = ['gpt-4o','gpt-4o-mini','gpt-3.5-turbo'];
+const ANTHROPIC_MODELS= ['claude-opus-4-20250514','claude-sonnet-4-20250514','claude-haiku-4-5-20251001'];
+let queryLog = JSON.parse(localStorage.getItem('argus_queries')||'[]');
+let keys     = JSON.parse(localStorage.getItem('argus_keys')||'{}');
+
+// ── NAVIGATION ──
+function showPage(id, el){
+  document.querySelectorAll('.main').forEach(m=>m.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(id==='analytics')   refreshAnalytics();
+  if(id==='playground')  checkKeys();
+  if(id==='forecast')    initForecastChart();
+}
+
+function settingsTab(el, tabId){
+  document.querySelectorAll('.sn-item').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  ['st-keys','st-org','st-notif'].forEach(id=>{
+    document.getElementById(id).style.display = id===tabId?'block':'none';
+  });
+}
+
+// ── MODELS ──
+function updateModelList(){
+  const p = document.getElementById('queryProvider').value;
+  const sel = document.getElementById('queryModel');
+  const models = p==='openai' ? OPENAI_MODELS : ANTHROPIC_MODELS;
+  sel.innerHTML = models.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+
+// ── KEYS ──
+function toggleKeyInput(provider){
+  const el = document.getElementById(provider+'-input');
+  el.style.display = el.style.display==='none' ? 'block' : 'none';
+  if(keys[provider]) document.getElementById(provider+'-key').value = keys[provider];
+}
+function saveKey(provider){
+  const val = document.getElementById(provider+'-key').value.trim();
+  if(!val){ showToast('Please enter a valid API key','error'); return; }
+  keys[provider] = val;
+  localStorage.setItem('argus_keys', JSON.stringify(keys));
+  document.getElementById(provider+'-status').textContent = 'Connected';
+  document.getElementById(provider+'-status').className = 'provider-status connected';
+  document.getElementById(provider+'-input').style.display = 'none';
+  showToast(provider.charAt(0).toUpperCase()+provider.slice(1)+' key saved','success');
+  checkKeys();
+}
+function checkKeys(){
+  const has = keys.openai || keys.anthropic;
+  document.getElementById('noKeyBanner').style.display = has ? 'none' : 'flex';
+  // update status indicators
+  ['openai','anthropic'].forEach(p=>{
+    const el = document.getElementById(p+'-status');
+    if(el){ el.textContent = keys[p] ? 'Connected' : 'Not connected'; el.className = keys[p] ? 'provider-status connected' : 'provider-status'; }
+  });
+}
+
+// ── SEND QUERY ──
+async function sendQuery(){
+  const provider = document.getElementById('queryProvider').value;
+  const model    = document.getElementById('queryModel').value;
+  const team     = document.getElementById('queryTeam').value;
+  const sys      = document.getElementById('sysPrompt').value.trim();
+  const user     = document.getElementById('userPrompt').value.trim();
+  if(!user){ showToast('Please enter a message','error'); return; }
+  if(!keys[provider]){ showToast('No '+provider+' key — go to Settings','error'); showPage('settings',document.querySelector('[onclick*=settings]')); return; }
+
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-dots"><span></span><span></span><span></span></span>';
+  document.getElementById('responseCard').style.display = 'none';
+
+  const t0 = Date.now();
+  try {
+    let result;
+    if(provider==='openai')   result = await callOpenAI(model, sys, user);
+    else                       result = await callAnthropic(model, sys, user);
+
+    const latency = Date.now() - t0;
+    const pricing = MODEL_PRICING[model] || {input:1,output:1};
+    const cost = ((result.inputTokens/1e6)*pricing.input) + ((result.outputTokens/1e6)*pricing.output);
+
+    document.getElementById('responseCard').style.display = 'block';
+    document.getElementById('responseModel').textContent = model;
+    document.getElementById('responseText').textContent = result.text;
+    document.getElementById('statTokens').textContent = (result.inputTokens+result.outputTokens).toLocaleString();
+    document.getElementById('statCost').textContent = '$'+cost.toFixed(4);
+    document.getElementById('statLatency').textContent = latency.toLocaleString();
+
+    const entry = {id:Date.now(), provider, model, team, prompt:user.slice(0,80), response:result.text.slice(0,200), inputTokens:result.inputTokens, outputTokens:result.outputTokens, cost, latency, timestamp: new Date().toISOString()};
+    queryLog.unshift(entry);
+    localStorage.setItem('argus_queries', JSON.stringify(queryLog.slice(0,200)));
+    updateHistory();
+    updateDashboardFromLog();
+    showToast('Query tracked — $'+cost.toFixed(4)+' logged','success');
+  } catch(e){
+    showToast('Error: '+e.message,'error');
+    document.getElementById('responseCard').style.display='block';
+    document.getElementById('responseText').textContent = 'Error: '+e.message;
+  }
+  btn.disabled = false;
+  btn.innerHTML = 'Send query →';
+}
+
+async function callOpenAI(model, sys, user){
+  const messages = [];
+  if(sys) messages.push({role:'system',content:sys});
+  messages.push({role:'user',content:user});
+  const res = await fetch('https://api.openai.com/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+keys.openai},
+    body:JSON.stringify({model, messages, max_tokens:1024})
+  });
+  if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||'OpenAI API error '+res.status); }
+  const d = await res.json();
+  return {text:d.choices[0].message.content, inputTokens:d.usage.prompt_tokens, outputTokens:d.usage.completion_tokens};
+}
+
+async function callAnthropic(model, sys, user){
+  const body = {model, max_tokens:1024, messages:[{role:'user',content:user}]};
+  if(sys) body.system = sys;
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':keys.anthropic,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify(body)
+  });
+  if(!res.ok){ const e=await res.json(); throw new Error(e.error?.message||'Anthropic API error '+res.status); }
+  const d = await res.json();
+  return {text:d.content[0].text, inputTokens:d.usage.input_tokens, outputTokens:d.usage.output_tokens};
+}
+
+function updateHistory(){
+  const container = document.getElementById('historyItems');
+  const countEl   = document.getElementById('historyCount');
+  if(!queryLog.length){
+    container.innerHTML='<div class="empty-state"><div class="empty-icon">◎</div><div class="empty-title">No queries yet</div><div class="empty-sub">Send your first query</div></div>';
+    countEl.textContent='0 queries'; return;
+  }
+  countEl.textContent = queryLog.length+' quer'+(queryLog.length===1?'y':'ies');
+  const colors={'openai':'#0f1f3d','anthropic':'#002a20','aws':'#2a1800','google':'#1a2035'};
+  const tc={'openai':'#4a9eff','anthropic':'#00c8a0','aws':'#f5a623','google':'#4a5578'};
+  container.innerHTML = queryLog.slice(0,30).map(q=>`
+    <div class="history-item fade-in">
+      <div class="hi-top">
+        <span class="hi-model" style="background:${colors[q.provider]||'#1a2035'};color:${tc[q.provider]||'#4a5578'}">${q.model}</span>
+        <span class="hi-cost">$${q.cost.toFixed(4)}</span>
+      </div>
+      <div class="hi-prompt">${q.prompt}${q.prompt.length>=80?'…':''}</div>
+      <div class="hi-meta">${q.team} &nbsp;·&nbsp; ${(q.inputTokens+q.outputTokens).toLocaleString()} tokens &nbsp;·&nbsp; ${q.latency}ms &nbsp;·&nbsp; ${new Date(q.timestamp).toLocaleTimeString()}</div>
+    </div>`).join('');
+}
+
+function clearPlayground(){
+  document.getElementById('userPrompt').value='';
+  document.getElementById('sysPrompt').value='';
+  document.getElementById('responseCard').style.display='none';
+}
+
+// ── ANALYTICS ──
+let tokenChart, modelChart;
+function refreshAnalytics(){
+  const countEl = document.getElementById('queryCount');
+  countEl.textContent = queryLog.length+' tracked';
+  renderQueryTable();
+  if(queryLog.length) { renderTokenChart(); renderModelChart(); }
+}
+function renderQueryTable(){
+  const el = document.getElementById('queryLogTable');
+  if(!queryLog.length){ el.innerHTML='<div class="empty-state"><div class="empty-icon">◎</div><div class="empty-title">No queries tracked yet</div><div class="empty-sub">Use the AI Playground to make real API calls</div></div>'; return; }
+  el.innerHTML=`<table class="usage-table" style="width:100%">
+    <tr><th>Time</th><th>Model</th><th>Team</th><th>Input tkns</th><th>Output tkns</th><th>Latency</th><th style="text-align:right">Cost</th></tr>
+    ${queryLog.slice(0,50).map(q=>`<tr>
+      <td>${new Date(q.timestamp).toLocaleTimeString()}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px">${q.model}</td>
+      <td>${q.team}</td>
+      <td style="font-family:'DM Mono',monospace">${q.inputTokens.toLocaleString()}</td>
+      <td style="font-family:'DM Mono',monospace">${q.outputTokens.toLocaleString()}</td>
+      <td>${q.latency}ms</td>
+      <td>$${q.cost.toFixed(4)}</td>
+    </tr>`).join('')}
+  </table>`;
+}
+function renderTokenChart(){
+  const ctx = document.getElementById('tokenChart');
+  if(tokenChart) tokenChart.destroy();
+  const last10 = queryLog.slice(0,10).reverse();
+  tokenChart = new Chart(ctx,{type:'bar',data:{labels:last10.map((_,i)=>'Q'+(i+1)),datasets:[
+    {label:'Input',data:last10.map(q=>q.inputTokens),backgroundColor:'rgba(74,158,255,.5)',borderColor:'#4a9eff',borderWidth:1,borderRadius:3},
+    {label:'Output',data:last10.map(q=>q.outputTokens),backgroundColor:'rgba(0,200,160,.4)',borderColor:'#00c8a0',borderWidth:1,borderRadius:3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5578',font:{size:11}}}},scales:{x:{grid:{color:'#182038'},ticks:{color:'#4a5578',font:{size:10}}},y:{grid:{color:'#182038'},ticks:{color:'#4a5578',font:{size:10}}}}}});
+}
+function renderModelChart(){
+  const ctx = document.getElementById('modelChart');
+  if(modelChart) modelChart.destroy();
+  const byModel={};
+  queryLog.forEach(q=>{ byModel[q.model]=(byModel[q.model]||0)+q.cost; });
+  const labels=Object.keys(byModel), data=Object.values(byModel);
+  const colors=['#4a9eff','#00c8a0','#f5a623','#a78bfa','#ff4d6a'];
+  modelChart=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors.slice(0,labels.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{position:'right',labels:{color:'#8892b0',font:{size:11},boxWidth:10}}}}});
+}
+
+// ── SPEND CHART ──
+function initSpendChart(){
+  const ctx = document.getElementById('spendChart');
+  if(!ctx) return;
+  const labels=['Mar 15','Mar 16','Mar 17','Mar 18','Mar 19','Mar 20','Mar 21','Mar 22','Mar 23','Mar 24','Mar 25','Mar 26','Mar 27','Mar 28','Mar 29'];
+  const base={openai:[3100,3400,2900,4800,5200,4100,6200,3600,3900,3200,4400,5600,4800,5100,6800],anthropic:[1800,2000,1700,2800,3100,2400,3600,2100,2200,1900,2600,3200,2800,3000,4200],aws:[700,800,650,1100,1200,900,1400,850,900,750,1000,1200,1100,1150,1600],google:[350,400,320,550,600,450,700,420,440,370,500,610,550,580,800]};
+  new Chart(ctx,{type:'bar',data:{labels,datasets:[
+    {label:'OpenAI',   data:base.openai,   backgroundColor:'rgba(74,158,255,.25)',borderColor:'#4a9eff',borderWidth:1.5,borderRadius:3,barPercentage:.85},
+    {label:'Anthropic',data:base.anthropic,backgroundColor:'rgba(0,200,160,.2)',borderColor:'#00c8a0',borderWidth:1.5,borderRadius:3,barPercentage:.85},
+    {label:'AWS',      data:base.aws,      backgroundColor:'rgba(245,166,35,.2)',borderColor:'#f5a623',borderWidth:1.5,borderRadius:3,barPercentage:.85},
+    {label:'Google',   data:base.google,   backgroundColor:'rgba(74,85,120,.2)',borderColor:'#4a5578',borderWidth:1.5,borderRadius:3,barPercentage:.85}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:'#0e1220',borderColor:'#182038',borderWidth:1,titleColor:'#e2e8f8',bodyColor:'#4a5578',titleFont:{size:11},bodyFont:{size:11},callbacks:{label:c=>' '+c.dataset.label+': $'+c.parsed.y.toLocaleString()}}},scales:{x:{grid:{color:'#182038',drawTicks:false},ticks:{color:'#4a5578',font:{size:10},maxRotation:0},border:{color:'transparent'}},y:{grid:{color:'#182038',drawTicks:false},ticks:{color:'#4a5578',font:{size:10},callback:v=>'$'+(v/1000).toFixed(0)+'K'},border:{color:'transparent'}}},animation:{duration:1000,easing:'easeInOutQuart'}}});
+}
+
+function initForecastChart(){
+  const ctx=document.getElementById('forecastChart');
+  if(!ctx||ctx._chartInit) return;
+  ctx._chartInit=true;
+  const labels=['Jan','Feb','Mar','Apr(f)','May(f)','Jun(f)'];
+  new Chart(ctx,{type:'line',data:{labels,datasets:[
+    {label:'Actual',data:[52000,61000,91200,null,null,null],borderColor:'#4a9eff',backgroundColor:'rgba(74,158,255,.08)',fill:true,tension:.4,borderWidth:2,pointRadius:4,pointBackgroundColor:'#4a9eff'},
+    {label:'Forecast',data:[null,null,91200,98000,107000,118000],borderColor:'#00c8a0',backgroundColor:'rgba(0,200,160,.06)',fill:true,tension:.4,borderWidth:2,borderDash:[5,4],pointRadius:3,pointBackgroundColor:'#00c8a0'}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#4a5578',font:{size:11}}}},scales:{x:{grid:{color:'#182038'},ticks:{color:'#4a5578'}},y:{grid:{color:'#182038'},ticks:{color:'#4a5578',callback:v=>'$'+(v/1000).toFixed(0)+'K'}}}}});
+}
+
+// ── DASHBOARD LIVE UPDATE ──
+function updateDashboardFromLog(){
+  if(!queryLog.length) return;
+  const totalCost = queryLog.reduce((s,q)=>s+q.cost,0);
+  const el = document.getElementById('totalSpend');
+  if(el && totalCost > 0){
+    el.textContent = '$'+totalCost.toFixed(2);
+  }
+  document.getElementById('workloadCount').textContent = queryLog.length + 47;
+  document.getElementById('historyCount').textContent = queryLog.length+' quer'+(queryLog.length===1?'y':'ies');
+}
+
+// ── ALERTS ──
+function dismissAlert(id){
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.style.transition='opacity .3s, max-height .4s ease, padding .3s';
+  el.style.overflow='hidden';
+  el.style.opacity='0';
+  el.style.maxHeight='0';
+  el.style.paddingTop='0';
+  el.style.paddingBottom='0';
+  setTimeout(()=>el.remove(), 420);
+}
+
+// ── APPROVALS ──
+function handleApproval(id, action){
+  const el=document.getElementById(id);
+  if(!el) return;
+  const btns=el.querySelectorAll('button');
+  btns.forEach(b=>b.remove());
+  const chip=document.createElement('span');
+  chip.className='status-chip '+(action==='approved'?'sc-approved':'sc-denied');
+  chip.textContent=action==='approved'?'Approved':'Denied';
+  el.appendChild(chip);
+  const badge=document.getElementById('approvalBadge');
+  if(badge){ const n=parseInt(badge.textContent)-1; badge.textContent=n; if(n<=0) badge.remove(); }
+  showToast(action==='approved'?'Workload approved — teams notified':'Request denied and logged', action==='approved'?'success':'error');
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .4s'; setTimeout(()=>el.remove(),400); },1500);
+}
+
+// ── SETTINGS ──
+function toggleKeyInput(provider){
+  const el=document.getElementById(provider+'-input');
+  el.style.display=el.style.display==='none'?'block':'none';
+  if(keys[provider]) document.getElementById(provider+'-key').value=keys[provider];
+}
+
+function clearAllData(){
+  if(!confirm('Delete all tracked queries and API keys?')) return;
+  localStorage.removeItem('argus_queries');
+  localStorage.removeItem('argus_keys');
+  queryLog=[]; keys={};
+  updateHistory();
+  checkKeys();
+  showToast('All data cleared','success');
+}
+
+function exportData(){
+  const data=JSON.stringify(queryLog,null,2);
+  const blob=new Blob([data],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='argus-export-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  showToast('Export downloaded','success');
+}
+
+// ── TOAST ──
+function showToast(msg, type='success'){
+  const c=document.getElementById('toastContainer');
+  const t=document.createElement('div');
+  t.className='toast '+(type==='success'?'success':'error');
+  const icon=type==='success'?'<span style="color:var(--teal);font-size:14px">✓</span>':'<span style="color:var(--red);font-size:14px">!</span>';
+  t.innerHTML=icon+'&nbsp;'+msg;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.transition='opacity .3s'; t.style.opacity='0'; setTimeout(()=>t.remove(),300); },3000);
+}
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded',()=>{
+  initSpendChart();
+  updateHistory();
+  checkKeys();
+  updateDashboardFromLog();
+});
+</script>
+</body>
+</html>
